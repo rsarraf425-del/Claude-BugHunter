@@ -9,10 +9,13 @@ Both demos are single, self-contained `index.html` files. Open one in a browser;
 
 Both include: an opening logo animation, a top-right nav (Order, About us, Location, Contact), a side drawer menu, products with size options and NPR prices, a comfort-white background, and a 3D map (MapLibre + OpenFreeMap) with a **Get directions** button that opens Google Maps.
 
-## Before showing to the client, replace the placeholders
+## Store details used
+Found on the shop's public Facebook page and TikTok: **Kurthi Ghar, Panthi Galli, Pokhara 33700**, WhatsApp/phone **+977 985-6066615**, Facebook `100083927062857`, TikTok/Instagram `@kurthi_ghar1`.
+
+## Still to confirm with the client
 At the top of the `<script>` in each file:
-- `STORE.whatsapp` / `STORE.phone`: the real number (WhatsApp format is `977XXXXXXXXXX`, with no `+`)
-- `STORE.lat`, `STORE.lng`: the shop's real coordinates (currently a New Road, Kathmandu placeholder)
+- `STORE.lat`, `STORE.lng`: the exact map pin. It currently sits in central Pokhara near Chipledhunga. "Get directions" searches Google Maps for "Kurthi Ghar, Panthi Galli, Pokhara".
+- Opening hours (guessed), the about-us story text and delivery charges.
 - `PRODUCTS`: names, prices, sizes and sold-out sizes. The garments are drawn illustrations; swap in real product photos from TikTok.
 
 In demo 2, orders are saved in the browser (localStorage) for the demo. A live site would need a backend (e.g. Supabase) so the shop sees orders from every customer.
