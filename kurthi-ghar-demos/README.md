@@ -15,7 +15,15 @@ Found on the shop's public Facebook page and TikTok: **Kurthi Ghar, Panthi Galli
 ## Still to confirm with the client
 At the top of the `<script>` in each file:
 - `STORE.lat`, `STORE.lng`: the exact map pin. It currently sits in central Pokhara near Chipledhunga. "Get directions" searches Google Maps for "Kurthi Ghar, Panthi Galli, Pokhara".
-- Opening hours (guessed), the about-us story text and delivery charges.
+- Opening hours (guessed) and the about-us story text.
+
+## Pickup and delivery
+Customers choose one of three options:
+- **Pick up from the shop:** free.
+- **Home delivery in Pokhara:** by a delivery app rider (Pathao, inDrive). The customer pays the app's fare to the rider.
+- **Outside Pokhara:** by courier. The shop confirms the courier charge.
+
+Delivery charges are never added to the order total. In demo 2 the options are set in `STORE.shipping`.
 - `PRODUCTS`: names, prices, sizes and sold-out sizes. The garments are drawn illustrations; swap in real product photos from TikTok.
 
 In demo 2, orders are saved in the browser (localStorage) for the demo. A live site would need a backend (e.g. Supabase) so the shop sees orders from every customer.

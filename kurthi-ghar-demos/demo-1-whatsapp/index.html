@@ -26,6 +26,7 @@
   --body:"Mukta", system-ui, sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
 img,svg{display:block;max-width:100%}
@@ -196,6 +197,13 @@ footer{background:var(--ink);color:#a8999c;padding:24px 0 40px;font-size:.9rem;b
 .wa-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--wa);color:#fff;border:0;border-radius:999px;padding:14px;font-weight:700;font-size:1.05rem;width:100%}
 .wa-btn:hover{filter:brightness(.93)}
 .wa-btn:disabled{background:#9bbfa8;cursor:not-allowed}
+.ship-opts{border:0;padding:0;margin:0;display:grid;gap:6px}
+.ship-opts legend{font-size:.88rem;font-weight:600;margin-bottom:4px;padding:0}
+.ship-opts label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--paper);font-weight:600;cursor:pointer}
+.ship-opts label:has(input:checked){border-color:var(--rani);background:#fff;box-shadow:inset 0 0 0 1px var(--rani)}
+.ship-opts input{accent-color:var(--rani);margin-top:5px}
+.ship-opts small{display:block;font-weight:400;color:var(--ink-soft);font-size:.84rem;line-height:1.35}
+.fee-note{font-size:.84rem;color:var(--ink-soft);background:var(--paper-2);border-radius:10px;padding:8px 12px;margin:0}
 .err{color:#b3261e;font-size:.88rem;min-height:1.1em;margin:0}
 
 .wa-float{position:fixed;right:20px;bottom:20px;z-index:30;width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -270,7 +278,7 @@ footer{background:var(--ink);color:#a8999c;padding:24px 0 40px;font-size:.9rem;b
     <div class="side-meta">
       <p><strong>Open daily</strong> 10:00 AM – 8:00 PM</p>
       <p>Panthi Galli, Pokhara</p>
-      <p>Delivery in Pokhara &amp; all over Nepal</p>
+      <p>Free pickup from the shop, delivery app riders in Pokhara, courier all over Nepal</p>
     </div>
   </div>
 </aside>
@@ -280,11 +288,18 @@ footer{background:var(--ink);color:#a8999c;padding:24px 0 40px;font-size:.9rem;b
   <div class="drawer-head"><h3>Your order</h3><button class="x" data-close aria-label="Close order">×</button></div>
   <div class="drawer-body" id="bagList"></div>
   <div class="bag-foot" id="bagFoot">
-    <div class="total"><span>Total</span><span id="bagTotal">रु 0</span></div>
+    <div class="total"><span>Total <small style="font-weight:400;color:var(--ink-soft);font-size:.8rem">(before delivery)</small></span><span id="bagTotal">रु 0</span></div>
     <form class="form" id="waForm" novalidate>
       <label>Your name<input name="name" autocomplete="name" required></label>
       <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98XXXXXXXX" required></label>
-      <label>Delivery address<input name="address" autocomplete="street-address" placeholder="Area, city" required></label>
+      <fieldset class="ship-opts">
+        <legend>Pickup or delivery</legend>
+        <label><input type="radio" name="ship" value="pickup"><span>Pick up from the shop<small>Free · Panthi Galli, Pokhara. We'll message you when it's packed.</small></span></label>
+        <label><input type="radio" name="ship" value="app" checked><span>Home delivery in Pokhara<small>By delivery app rider (Pathao, inDrive). You pay the app's fare to the rider.</small></span></label>
+        <label><input type="radio" name="ship" value="courier"><span>Delivery outside Pokhara<small>By courier. The courier's charge is added when we confirm.</small></span></label>
+      </fieldset>
+      <label id="addrWrap">Delivery address<input name="address" autocomplete="street-address" placeholder="Area, city" required></label>
+      <p class="fee-note" id="feeNote">Delivery charge isn't included in the total. It's the fare shown in the delivery app, paid to the rider.</p>
       <label>Note (optional)<textarea name="note" rows="2" placeholder="Colour preference, delivery time…"></textarea></label>
       <p class="err" id="formErr"></p>
       <button class="wa-btn" type="submit" id="waSend">
@@ -309,7 +324,7 @@ footer{background:var(--ink);color:#a8999c;padding:24px 0 40px;font-size:.9rem;b
         <div class="facts">
           <div><b>S to XXL</b>Sizes in every style</div>
           <div><b>From रु 1,450</b>Prices in Nepali rupees</div>
-          <div><b>Cash on delivery</b>All over Nepal</div>
+          <div><b>Pickup or delivery</b>Free shop pickup, or app delivery</div>
         </div>
       </div>
       <div class="rail" id="rail" aria-label="New arrivals"></div>
@@ -341,7 +356,7 @@ footer{background:var(--ink);color:#a8999c;padding:24px 0 40px;font-size:.9rem;b
           <li><b>1</b><span>Choose a kurti and pick your size.</span></li>
           <li><b>2</b><span>Add it to your order. Add as many as you like.</span></li>
           <li><b>3</b><span>Fill in your name, phone and address, then tap “Send order on WhatsApp”.</span></li>
-          <li><b>4</b><span>We confirm stock and delivery on WhatsApp. Pay cash when it arrives.</span></li>
+          <li><b>4</b><span>We confirm stock on WhatsApp. Pick it up free from the shop, or get it delivered by a delivery app rider (you pay the app fare) or by courier outside Pokhara.</span></li>
         </ol>
       </div>
       <div class="swatches" id="swatches" aria-hidden="true"></div>
@@ -542,15 +557,27 @@ function renderBag(){
 $("#waForm").addEventListener("submit", e=>{
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
-  if(!f.name.trim()||!f.phone.trim()||!f.address.trim()){ $("#formErr").textContent="Add your name, phone number and address so we can deliver."; return; }
+  const pickup = f.ship==="pickup";
+  if(!f.name.trim()||!f.phone.trim()||(!pickup&&!f.address.trim())){ $("#formErr").textContent=pickup?"Add your name and phone number so we can tell you when it's ready.":"Add your name, phone number and address so we can deliver."; return; }
   if(!/^[+\d][\d\s-]{6,}$/.test(f.phone.trim())){ $("#formErr").textContent="Enter a phone number with digits only, e.g. 9812345678."; return; }
   $("#formErr").textContent="";
   let total=0;
   const lines = bag.map((l,i)=>{const p=PRODUCTS.find(x=>x.id===l.id);total+=p.price*l.qty;return `${i+1}. ${p.name}\n   Size: ${l.size} | Qty: ${l.qty} | ${nprPlain(p.price*l.qty)}`;});
-  const msg = `Namaste Kurthi Ghar! I would like to order:\n\n${lines.join("\n")}\n\nTotal: ${nprPlain(total)}\n\nName: ${f.name.trim()}\nPhone: ${f.phone.trim()}\nAddress: ${f.address.trim()}${f.note.trim()?`\nNote: ${f.note.trim()}`:""}`;
+  const msg = `Namaste Kurthi Ghar! I would like to order:\n\n${lines.join("\n")}\n\nTotal: ${nprPlain(total)} ${SHIP[f.ship].fee}\n\nName: ${f.name.trim()}\nPhone: ${f.phone.trim()}\n${SHIP[f.ship].msg}${pickup?"":`\nAddress: ${f.address.trim()}`}${f.note.trim()?`\nNote: ${f.note.trim()}`:""}`;
   window.open(`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(msg)}`,"_blank","noopener");
   toast("Opening WhatsApp with your order…");
 });
+
+const SHIP={
+  pickup:{msg:"Pickup: I will collect from the shop (Panthi Galli)", fee:"(pickup, no delivery charge)", note:"Pickup is free. We'll message you on WhatsApp when your order is ready."},
+  app:{msg:"Delivery: Home delivery in Pokhara by delivery app", fee:"+ delivery app fare (paid to rider)", note:"Delivery charge isn't included in the total. It's the fare shown in the delivery app, paid to the rider."},
+  courier:{msg:"Delivery: Outside Pokhara by courier", fee:"+ courier charge", note:"Courier charge isn't included in the total. We'll tell you the exact charge on WhatsApp before sending."}
+};
+document.querySelectorAll('#waForm [name=ship]').forEach(r=>r.addEventListener("change",()=>{
+  const v=document.querySelector('#waForm [name=ship]:checked').value;
+  $("#addrWrap").hidden = v==="pickup";
+  $("#feeNote").textContent = SHIP[v].note;
+}));
 
 /* ================= drawers ================= */
 let lastFocus;

@@ -25,6 +25,7 @@
   --np:"Mukta", system-ui, sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;font-variant-numeric:lining-nums;background:var(--ivory);color:var(--ink);font:300 17px/1.65 var(--body);-webkit-font-smoothing:antialiased}
 svg{display:block;max-width:100%}
@@ -342,7 +343,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div class="d-body" id="bagList"></div>
   <div class="bag-foot" id="bagFoot">
     <div class="sum-row"><span>Subtotal</span><span id="bagSub"></span></div>
-    <div class="sum-row" style="color:var(--ink-soft);font-size:.9rem"><span>Delivery</span><span>Chosen at checkout</span></div>
+    <div class="sum-row" style="color:var(--ink-soft);font-size:.9rem"><span>Delivery</span><span>Free pickup, or app fare</span></div>
     <div class="sum-row big"><span>Total</span><span id="bagTotal"></span></div>
     <button class="btn dark" style="width:100%" id="toCheckout">Checkout</button>
   </div>
@@ -390,7 +391,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="arches" id="heroArches"></div>
     </div>
     <div class="hero-strip"><div class="wrap">
-      <span>Sizes S to XXL</span><span>Free delivery above रु 5,000</span><span>Exchange within 3 days</span><span>Cash on delivery across Nepal</span>
+      <span>Sizes S to XXL</span><span>Free pickup at Panthi Galli</span><span>Exchange within 3 days</span><span>App delivery across Pokhara</span>
     </div></div>
   </section>
 
@@ -481,7 +482,12 @@ const STORE = {
   phone:"+977 985-6066615",
   lat:28.2196, lng:83.9886,            // map pin: central Pokhara near Chipledhunga. Set the exact shop pin from Google Maps
   mapsQuery:"Kurthi Ghar, Panthi Galli, Pokhara", // used for "Get directions"
-  delivery:{ valley:100, outside:150, pickup:0, freeAbove:5000 },
+  // Delivery charges are not fixed: riders are booked on a delivery app (Pathao, inDrive) and the customer pays the app's fare.
+  shipping:{
+    pickup:{title:"Pick up from the shop", sub:"Ready same day at Panthi Galli. We'll call when it's packed.", price:"Free", short:"Shop pickup"},
+    app:{title:"Home delivery in Pokhara", sub:"By delivery app rider (Pathao, inDrive). Same or next day.", price:"App fare", short:"Delivery (app rider)"},
+    courier:{title:"Delivery outside Pokhara", sub:"By courier, 2–4 days. We confirm the courier charge by phone.", price:"Courier charge", short:"Courier"},
+  },
 };
 const PRODUCTS = [
   {id:1, name:"Rani Pink Chikankari Kurti", cat:"Daily wear", fabric:"Cotton, hand chikankari", price:2450, sizes:["S","M","L","XL","XXL"], out:["XXL"], cut:"straight", pat:"chikan", base:"#B83A63", trim:"#F3D9C8", motif:"#FCEFF3", tag:"Bestseller", desc:"Soft mulmul cotton with white thread chikankari across the yoke and body. Straight cut, three-quarter sleeves, calf length."},
@@ -597,7 +603,7 @@ function openProduct(id){
       <div style="margin-top:22px;display:flex;align-items:center;gap:14px"><span style="letter-spacing:.05em">Quantity</span><div class="qty"><button id="qm" aria-label="Decrease quantity">−</button><span id="qv">1</span><button id="qp" aria-label="Increase quantity">+</button></div></div>
       <p class="note" id="pdNote" role="alert"></p>
       <div class="actions"><button class="btn line" id="addBag">Add to order</button><button class="btn dark" id="buyNow">Buy now</button></div>
-      <ul class="perks"><li>Cash on delivery, eSewa, Khalti or bank transfer</li><li>Same or next-day delivery in Pokhara, 2–4 days elsewhere in Nepal</li><li>Size exchange within 3 days</li></ul>
+      <ul class="perks"><li>Cash on delivery, eSewa, Khalti or bank transfer</li><li>Free pickup from the shop, or delivery by app rider in Pokhara (you pay the app fare)</li><li>Courier to the rest of Nepal, 2–4 days</li><li>Size exchange within 3 days</li></ul>
     </div></div>`;
   const B=$("#detailBody");
   B.querySelectorAll(".size").forEach(b=>b.onclick=()=>{size=b.dataset.s;B.querySelectorAll(".size").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#pdNote").textContent=""});
@@ -629,8 +635,10 @@ $("#toCheckout").onclick=()=>{closeDrawers();openCheckout()};
 
 /* ================= checkout ================= */
 let step=1;
-const draft={name:"",phone:"",email:"",city:"Pokhara",address:"",landmark:"",ship:"valley",pay:"cod",note:""};
-const shipCost=()=>subtotal()>=STORE.delivery.freeAbove&&draft.ship!=="pickup"?0:STORE.delivery[draft.ship];
+const draft={name:"",phone:"",email:"",city:"Pokhara",address:"",landmark:"",ship:"app",pay:"cod",note:""};
+const shipCost=()=>0; // delivery is paid separately to the app rider / courier
+const shipInfo=k=>STORE.shipping[k];
+const feeNote=k=>k==="pickup"?"":`<p class="pay-note">${k==="app"?"Delivery isn't included in this total. You pay the fare shown in the delivery app (Pathao, inDrive) directly to the rider.":"Courier charge isn't included in this total. We'll confirm the exact charge by phone before sending."}</p>`;
 function openCheckout(){if(!bag.length)return;step=1;renderCheckout();$("#checkout").classList.add("open");document.body.style.overflow="hidden";$("#hdr").classList.add("solid");setTimeout(()=>$("#coMain input")?.focus(),500)}
 function closeCheckout(){$("#checkout").classList.remove("open");document.body.style.overflow="";$("#hdr").classList.toggle("solid",scrollY>innerHeight*.6)}
 $("#coClose").onclick=closeCheckout;$("#coBrand").onclick=e=>{e.preventDefault();closeCheckout()};
@@ -640,8 +648,8 @@ function summaryHTML(){
   return `<aside class="summary"><h3>Order summary</h3>
     ${bag.map(l=>{const p=byId(l.id);return `<div class="s-item"><div class="th" style="background:${tint(p.base,.14)}">${kurti(p)}</div><div>${p.name}<br><span style="color:var(--ink-soft)">Size ${l.size} × ${l.qty}</span></div><div>${npr(p.price*l.qty)}</div></div>`}).join("")}
     <div style="margin-top:14px"><div class="sum-row"><span>Subtotal</span><span>${npr(subtotal())}</span></div>
-    <div class="sum-row"><span>Delivery</span><span>${sc?npr(sc):"Free"}</span></div>
-    <div class="sum-row big"><span>Total</span><span>${npr(subtotal()+sc)}</span></div></div></aside>`;
+    <div class="sum-row"><span>${shipInfo(draft.ship).short}</span><span>${shipInfo(draft.ship).price}</span></div>
+    <div class="sum-row big"><span>Total</span><span>${npr(subtotal()+sc)}</span></div>${step>=2?feeNote(draft.ship):""}</div></aside>`;
 }
 function stepper(){return `<ol class="stepper">${["Details","Delivery","Payment"].map((s,i)=>`<li class="${i+1===step?"on":i+1<step?"done":""}" ${i+1===step?'aria-current="step"':""}><b>${i+1<step?"✓":i+1}</b>${s}</li>`).join("")}</ol>`}
 function renderCheckout(){
@@ -651,15 +659,15 @@ function renderCheckout(){
       <label>Phone number<input name="phone" type="tel" value="${esc(draft.phone)}" placeholder="98XXXXXXXX" autocomplete="tel" required></label>
       <label class="full">Email (optional, for receipt)<input name="email" type="email" value="${esc(draft.email)}" autocomplete="email"></label>
       <label>City<select name="city">${["Pokhara","Kathmandu","Lalitpur","Bhaktapur","Chitwan","Biratnagar","Butwal","Dharan","Other"].map(c=>`<option ${c===draft.city?"selected":""}>${c}</option>`).join("")}</select></label>
-      <label>Area / street<input name="address" value="${esc(draft.address)}" autocomplete="street-address" required></label>
+      <label>Area / street (not needed for pickup)<input name="address" value="${esc(draft.address)}" autocomplete="street-address"></label>
       <label class="full">Landmark (optional)<input name="landmark" value="${esc(draft.landmark)}" placeholder="Near…"></label>
     </div></fieldset>`;
   if(step===2) f=`<fieldset><legend>Delivery</legend><div class="opts">
-      ${[["valley","Inside Pokhara","Same or next day"],["outside","Outside Pokhara","2–4 days by courier"],["pickup","Pick up from the shop","Ready same day, Panthi Galli"]].map(([k,t,s])=>`<label class="opt"><input type="radio" name="ship" value="${k}" ${draft.ship===k?"checked":""}><span>${t}<small>${s}</small></span><span>${k==="pickup"?"Free":subtotal()>=STORE.delivery.freeAbove?"Free":npr(STORE.delivery[k])}</span></label>`).join("")}
-    </div></fieldset>
+      ${Object.entries(STORE.shipping).map(([k,o])=>`<label class="opt"><input type="radio" name="ship" value="${k}" ${draft.ship===k?"checked":""}><span>${o.title}<small>${o.sub}</small></span><span>${o.price}</span></label>`).join("")}
+    </div><p class="pay-note">Delivery charges are set by the delivery app or courier, not by us, so they're paid separately and aren't added to your order total.</p></fieldset>
     <fieldset><legend>Note for us</legend><div class="fields"><label class="full">Anything we should know? (optional)<textarea name="note" rows="3">${esc(draft.note)}</textarea></label></div></fieldset>`;
   if(step===3) f=`<fieldset><legend>Payment</legend><div class="opts">
-      ${[["cod","Cash on delivery","Pay when your order arrives"],["esewa","eSewa","We'll send a payment request to your number"],["khalti","Khalti","We'll send a payment request to your number"],["bank","Bank transfer","Account details shown after you place the order"]].map(([k,t,s])=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${draft.pay===k?"checked":""}><span>${t}<small>${s}</small></span><span></span></label>`).join("")}
+      ${[["cod","Cash","Pay when your order arrives, or at the shop when you pick up"],["esewa","eSewa","We'll send a payment request to your number"],["khalti","Khalti","We'll send a payment request to your number"],["bank","Bank transfer","Account details shown after you place the order"]].map(([k,t,s])=>`<label class="opt"><input type="radio" name="pay" value="${k}" ${draft.pay===k?"checked":""}><span>${t}<small>${s}</small></span><span></span></label>`).join("")}
     </div><p class="pay-note">Demo store: no money is taken online. The shop confirms each order by phone before dispatch.</p></fieldset>`;
   $("#coMain").innerHTML=`<div class="co-grid"><form id="coForm" novalidate>${stepper()}${f}<p class="note" id="coErr" role="alert"></p>
     <div class="co-nav">${step>1?`<button type="button" class="btn line" id="coBack">Back</button>`:"<span></span>"}<button class="btn dark">${step<3?"Continue":"Place order · "+npr(subtotal()+shipCost())}</button></div></form>${summaryHTML()}</div>`;
@@ -669,7 +677,8 @@ function renderCheckout(){
   form.onsubmit=e=>{e.preventDefault();Object.assign(draft,Object.fromEntries(new FormData(form)));
     if(step===1){const bad=[];
       form.querySelectorAll("[required]").forEach(i=>{const ok=i.value.trim()!==""&&(i.name!=="phone"||/^[+\d][\d\s-]{6,}$/.test(i.value.trim()));i.setAttribute("aria-invalid",!ok);if(!ok)bad.push(i)});
-      if(bad.length){$("#coErr").textContent=bad.some(i=>i.name==="phone"&&i.value)?"Enter a valid phone number, e.g. 9812345678.":"Fill in your name, phone number and street so we can deliver.";bad[0].focus();return}}
+      if(bad.length){$("#coErr").textContent=bad.some(i=>i.name==="phone"&&i.value)?"Enter a valid phone number, e.g. 9812345678.":"Fill in your name and phone number.";bad[0].focus();return}}
+    if(step===2&&draft.ship!=="pickup"&&!draft.address.trim()){$("#coErr").textContent="Add your area or street for delivery, or choose pickup from the shop.";step=1;renderCheckout();$("#coErr").textContent="Add your area or street so the rider can find you, or go to Delivery and choose pickup.";$("#coMain [name=address]").setAttribute("aria-invalid","true");$("#coMain [name=address]").focus();return}
     if(step<3){step++;renderCheckout();scrollTo(0,0);$("#checkout").scrollTo(0,0);return}
     placeOrder();
   };
@@ -678,14 +687,14 @@ function placeOrder(){
   const id="KG-"+String(new Date().getFullYear()).slice(2)+"-"+String(Math.floor(1000+Math.random()*9000));
   const o={id,date:new Date().toISOString(),customer:{...draft},items:bag.map(l=>({...l,name:byId(l.id).name,price:byId(l.id).price})),subtotal:subtotal(),shipping:shipCost(),total:subtotal()+shipCost(),status:"New"};
   orders.unshift(o);saveOrders();bag=[];saveBag();
-  const payTxt={cod:"Cash on delivery",esewa:"eSewa",khalti:"Khalti",bank:"Bank transfer"}[o.customer.pay];
+  const payTxt={cod:"Cash",esewa:"eSewa",khalti:"Khalti",bank:"Bank transfer"}[o.customer.pay];
   $("#coMain").innerHTML=`<div class="confirm"><div class="seal">✓</div><h2>Thank you, ${esc(o.customer.name.split(" ")[0])}.</h2>
     <p>Your order has been placed. We'll call <strong>${esc(o.customer.phone)}</strong> to confirm before we dispatch it.</p>
     <p class="ord">${o.id}</p><p style="color:var(--ink-soft);font-size:.92rem">Keep this number to track your order.</p>
     <div class="receipt">${o.items.map(i=>`<div class="sum-row"><span>${i.name} (${i.size}) × ${i.qty}</span><span>${npr(i.price*i.qty)}</span></div>`).join("")}
-      <div class="sum-row"><span>Delivery</span><span>${o.shipping?npr(o.shipping):"Free"}</span></div>
+      <div class="sum-row"><span>${shipInfo(o.customer.ship).short}</span><span>${shipInfo(o.customer.ship).price}</span></div>
       <div class="sum-row big"><span>Total</span><span>${npr(o.total)}</span></div>
-      <div class="sum-row" style="color:var(--ink-soft)"><span>Payment</span><span>${payTxt}</span></div>
+      <div class="sum-row" style="color:var(--ink-soft)"><span>Payment</span><span>${payTxt}</span></div>${feeNote(o.customer.ship)}
       ${o.customer.pay==="bank"?`<p class="pay-note">Bank transfer (demo details): Kurthi Ghar Pvt. Ltd., Account 0000-0000-0000, use ${o.id} as the remark.</p>`:""}</div>
     <button class="btn dark" id="coDone">Continue shopping</button></div>`;
   $("#coDone").onclick=closeCheckout;
@@ -698,7 +707,7 @@ function orderCard(o,admin){
     ${admin?`<label class="m">Status <select data-st="${o.id}">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></label>`:`<span class="status ${o.status}">${o.status}</span>`}</header>
     <div class="timeline" aria-hidden="true">${STATUSES.map((s,i)=>`<span class="${i<=idx?"on":""}"></span>`).join("")}</div>
     <ul>${o.items.map(i=>`<li>${esc(i.name)} — size ${i.size} × ${i.qty}</li>`).join("")}</ul>
-    <div class="m">${admin?`${esc(o.customer.address)}, ${esc(o.customer.city)}${o.customer.landmark?" ("+esc(o.customer.landmark)+")":""} · ${{valley:"Pokhara delivery",outside:"Courier",pickup:"Shop pickup"}[o.customer.ship]} · ${{cod:"COD",esewa:"eSewa",khalti:"Khalti",bank:"Bank"}[o.customer.pay]}${o.customer.note?`<br>Note: ${esc(o.customer.note)}`:""}<br>`:""}<strong style="color:var(--ink)">Total ${npr(o.total)}</strong></div></div>`;
+    <div class="m">${admin?`${esc(o.customer.address)}, ${esc(o.customer.city)}${o.customer.landmark?" ("+esc(o.customer.landmark)+")":""} · ${shipInfo(o.customer.ship).short} · ${{cod:"COD",esewa:"eSewa",khalti:"Khalti",bank:"Bank"}[o.customer.pay]}${o.customer.note?`<br>Note: ${esc(o.customer.note)}`:""}<br>`:""}<strong style="color:var(--ink)">Total ${npr(o.total)}</strong></div></div>`;
 }
 $("#trackForm").onsubmit=e=>{e.preventDefault();const q=e.target.id.value.trim().toUpperCase();const o=orders.find(x=>x.id===q);
   $("#trackOut").innerHTML=o?orderCard(o,false):`<p class="note">No order found with number “${esc(q)}”. Check the number on your confirmation screen.</p>`};
